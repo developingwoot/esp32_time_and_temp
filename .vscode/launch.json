@@ -12,9 +12,9 @@
             "type": "platformio-debug",
             "request": "launch",
             "name": "PIO Debug",
-            "executable": "/home/developingwoot/Documents/PlatformIO/Projects/WatchtowerSign/.pio/build/esp32-c3-devkitm-1/firmware.elf",
+            "executable": "C:/Users/woote/Documents/code/esp32_time_and_temp/.pio/build/esp32-c3-devkitm-1/firmware.elf",
             "projectEnvName": "esp32-c3-devkitm-1",
-            "toolchainBinDir": "/home/developingwoot/.platformio/packages/toolchain-riscv32-esp/bin",
+            "toolchainBinDir": "C:/Users/woote/.platformio/packages/toolchain-riscv32-esp/bin",
             "internalConsoleOptions": "openOnSessionStart",
             "preLaunchTask": {
                 "type": "PlatformIO",
@@ -25,18 +25,18 @@
             "type": "platformio-debug",
             "request": "launch",
             "name": "PIO Debug (skip Pre-Debug)",
-            "executable": "/home/developingwoot/Documents/PlatformIO/Projects/WatchtowerSign/.pio/build/esp32-c3-devkitm-1/firmware.elf",
+            "executable": "C:/Users/woote/Documents/code/esp32_time_and_temp/.pio/build/esp32-c3-devkitm-1/firmware.elf",
             "projectEnvName": "esp32-c3-devkitm-1",
-            "toolchainBinDir": "/home/developingwoot/.platformio/packages/toolchain-riscv32-esp/bin",
+            "toolchainBinDir": "C:/Users/woote/.platformio/packages/toolchain-riscv32-esp/bin",
             "internalConsoleOptions": "openOnSessionStart"
         },
         {
             "type": "platformio-debug",
             "request": "launch",
             "name": "PIO Debug (without uploading)",
-            "executable": "/home/developingwoot/Documents/PlatformIO/Projects/WatchtowerSign/.pio/build/esp32-c3-devkitm-1/firmware.elf",
+            "executable": "C:/Users/woote/Documents/code/esp32_time_and_temp/.pio/build/esp32-c3-devkitm-1/firmware.elf",
             "projectEnvName": "esp32-c3-devkitm-1",
-            "toolchainBinDir": "/home/developingwoot/.platformio/packages/toolchain-riscv32-esp/bin",
+            "toolchainBinDir": "C:/Users/woote/.platformio/packages/toolchain-riscv32-esp/bin",
             "internalConsoleOptions": "openOnSessionStart",
             "loadMode": "manual"
         }

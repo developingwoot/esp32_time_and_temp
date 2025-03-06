@@ -26,7 +26,7 @@ void scrollIPAddress(String ip, int durationMs);
 #define EEPROM_SIZE 100
 
 const char* apSSID = "WT_SignAP";
-const char* apPassword = "admin123"; 
+const char* apPassword = NULL; 
 
 WebServer server(80);
 WiFiUDP ntpUDP;
@@ -79,10 +79,6 @@ String getConfigPage() {
 }
 
 void handleConfigPage() {
-    if (!server.authenticate(loginUser, loginPassword)) {
-        server.requestAuthentication();
-        return;
-    }
     server.send(200, "text/html", getConfigPage());
 }
 
@@ -249,7 +245,7 @@ void setup() {
     esp_wifi_set_max_tx_power(78);
     String ipAddress = connectToWiFi();
 
-    server.on("/", handleRoot);
+    server.on("/", handleConfigPage);
     server.on("/login", handleLogin);
     server.on("/config", handleConfigPage);
     server.on("/save", HTTP_POST, handleSaveConfig);
