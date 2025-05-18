@@ -28,8 +28,8 @@ float getTemperature() {
         JsonDocument doc;
         deserializeJson(doc, payload);
 
-        if (doc["properties"]["forecast"].is<String>()) {
-            String forecastUrl = doc["properties"]["forecast"].as<String>();
+        if (doc["properties"]["forecastHourly"].is<String>()) {
+            String forecastUrl = doc["properties"]["forecastHourly"].as<String>();
 
             http.end(); // End previous connection
             http.begin(forecastUrl);
