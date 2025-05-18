@@ -48,7 +48,7 @@ void initConfig() {
     }
 
     nvs_close(nvs_handle);
-}\
+}
 
 
 void loadConfig() {
