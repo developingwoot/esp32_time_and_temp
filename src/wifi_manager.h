@@ -14,6 +14,8 @@ bool isConnected();
 bool checkInternetConnection();
 String GetWiFiIPAddress();
 void scanNetworks();
+void handleSettings();
+void handleUpdateSettings();
 
 extern bool captivePortalActive;
 

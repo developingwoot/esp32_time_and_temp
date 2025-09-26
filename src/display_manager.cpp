@@ -2,10 +2,12 @@
 
 #include "display_manager.h"
 #include <TM1637Display.h>
+#include "config_manager.h"
 #include <WiFi.h>
 
-#define CLK_PIN  21  // Clock pin
-#define DIO_PIN  20  // Data pin
+#define CLK_PIN  6  // Clock pin
+#define DIO_PIN  5  // Data pin
+#define BRIGHTNESS 2
 
 TM1637Display display(CLK_PIN, DIO_PIN);
 
@@ -56,7 +58,22 @@ const uint8_t charMap[128] = {
 };
 
 void startDisplay() {
-    display.setBrightness(7); // Max brightness
+    Serial.println("Initializing TM1637 display...");
+    Serial.print("CLK_PIN: ");
+    Serial.println(CLK_PIN);
+    Serial.print("DIO_PIN: ");
+    Serial.println(DIO_PIN);
+    
+    display.setBrightness(BRIGHTNESS); // Max brightness
+    
+    // Test the display by showing all segments
+    uint8_t allOn[] = {0xFF, 0xFF, 0xFF, 0xFF};
+    display.setSegments(allOn);
+    delay(1000);
+    
+    // Clear the display
+    display.clear();
+    Serial.println("Display initialized");
 }
 
 // void showMarquee(String displayText, int durationMs) {
@@ -104,24 +121,46 @@ void displayText(int position, String text) {
     // Calculate the index and show characters
     for (int i = 0; i < 4; i++) {
         if (position + i < displayString.length()) {
-        char currentChar = displayString.charAt(position + i);
-        display.showNumberDec(currentChar, false, 1, i);
+            char currentChar = displayString.charAt(position + i);
+            display.showNumberDec(currentChar, false, 1, i);
         } else {
-        display.showNumberDec(32, false, 1, i); // Display space character if out of bounds
+            display.showNumberDec(32, false, 1, i); // Display space character if out of bounds
         }
     }
 }
 
 uint8_t encodeChar(char c) {
+    // Handle period specially for IP addresses
+    if (c == '.') {
+        return 0b10000000;  // Bottom dot segment
+    }
+    
+    if (c == ':') {
+        return 0b01000000;  // Middle dot segment (colon)
+    }
+    
     if (c >= 0 && c < 128) {
         return charMap[(uint8_t)c];
     }
+    
+    Serial.print("Unknown character: ");
+    Serial.println(c);
     return 0;  // Unknown character = blank
 }
 
 void showMarquee(String text) {
+    Serial.print("Displaying marquee text: '");
+    Serial.print(text);
+    Serial.println("'");
+    
+    // Replace any characters that might not display well
+    text.replace(":", ".");
+    
     String scrollText = "    " + text + "    ";  // Pad with spaces
     int textLen = scrollText.length();
+    
+    Serial.print("Scroll text length: ");
+    Serial.println(textLen);
 
     for (int i = 0; i < textLen - 3; i++) {
         uint8_t segments[4] = { 
@@ -130,18 +169,31 @@ void showMarquee(String text) {
             encodeChar(scrollText[i+2]), 
             encodeChar(scrollText[i+3]) 
         };
+        
+        Serial.print("Displaying segment ");
+        Serial.print(i);
+        Serial.print(" of ");
+        Serial.print(textLen - 4);
+        Serial.print(": '");
+        Serial.print(scrollText.substring(i, i+4));
+        Serial.println("'");
 
         display.setSegments(segments);
-        delay(1000);
+        delay(500);  // Faster scroll speed
     }
 
+    // Keep the last segment visible for a moment
+    delay(1000);
     display.clear();
+    Serial.println("Marquee display complete");
 }
 
 void displayTemperature(float temp) {
     int temperature = (int)temp;
+    // 'C' is 0b00111001, 'F' is 0b01110001
+    uint8_t unit_seg = useCelsius ? encodeChar('C') : encodeChar('F');
 
-  uint8_t segments[4] = {0}; // Array to store digit segments
+    uint8_t segments[4] = {0}; // Array to store digit segments
 
     if (temperature < 0) {
         // Negative temperature: Convert to positive for digit extraction
@@ -152,14 +204,14 @@ void displayTemperature(float temp) {
             segments[0] = 0x00;  // Blank space
             segments[1] = SEG_MINUS;  // '-' sign
             segments[2] = display.encodeDigit(absTemp % 10); // Ones place
-            segments[3] = encodeChar(70); // 'F'
+            segments[3] = unit_seg;
         }
         else if (absTemp < 100) {
             // Two-digit negative temperature (e.g., -25F)
             segments[0] = SEG_MINUS;  // '-' sign
             segments[1] = display.encodeDigit(absTemp / 10); // Tens place
             segments[2] = display.encodeDigit(absTemp % 10); // Ones place
-            segments[3] = encodeChar(70); // 'F'
+            segments[3] = unit_seg;
         } else {
             // Three-digit negative temperature (e.g., -105F)
             segments[0] = SEG_MINUS;  // '-' sign
@@ -174,13 +226,13 @@ void displayTemperature(float temp) {
             segments[0] = display.encodeDigit(temperature / 10);  // Tens place
             segments[1] = display.encodeDigit(temperature % 10);  // Ones place
             segments[2] = 0x00;  // Blank space
-            segments[3] = encodeChar(70); // 'F'
+            segments[3] = unit_seg;
         } else {
             // Three-digit positive temperature (e.g., 102F)
             segments[0] = display.encodeDigit(temperature / 100);   // Hundreds place
             segments[1] = display.encodeDigit((temperature / 10) % 10); // Tens place
             segments[2] = display.encodeDigit(temperature % 10);    // Ones place
-            segments[3] = encodeChar(70); // 'F'
+            segments[3] = unit_seg;
         }
     }
 
@@ -196,6 +248,5 @@ void displayTime(int hour, int minute, bool isPM) {
 }
 
 void displayYear(int year) {
-
     display.showNumberDecEx(year, false);
 }

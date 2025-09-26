@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 
+// Global configuration variables
 extern String ssid;
 extern String password;
 extern String eapMethod;
@@ -12,10 +13,13 @@ extern String identityPassword;
 extern float latitude;
 extern float longitude;
 extern int utcOffset;
+extern bool use24HourFormat;
+extern bool useCelsius;
 
+// Function prototypes
 void initConfig();
 void loadConfig();
 void saveConfig();
 bool isWiFiConfigured();
 
-#endif
+#endif // CONFIG_MANAGER_H

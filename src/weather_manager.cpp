@@ -12,8 +12,30 @@ float getTemperature() {
         return -999; // Error value
     }
 
+    // Format latitude without trailing zeros
+    String formattedLat = String(latitude);
+    while (formattedLat.endsWith("0")) {
+        formattedLat.remove(formattedLat.length() - 1);
+    }
+    if (formattedLat.endsWith(".")) {
+        formattedLat.remove(formattedLat.length() - 1);
+    }
+
+    // Format longitude without trailing zeros
+    String formattedLon = String(longitude);
+    while (formattedLon.endsWith("0")) {
+        formattedLon.remove(formattedLon.length() - 1);
+    }
+    if (formattedLon.endsWith(".")) {
+        formattedLon.remove(formattedLon.length() - 1);
+    }
+
+    // Construct URL with formatted coordinates
+    String url = "https://api.weather.gov/points/" + formattedLat + "," + formattedLon;
+
+
     HTTPClient http;
-    String url = "https://api.weather.gov/points/" + String(latitude) + "," + String(longitude);
+
     http.begin(url);
     http.addHeader("Accept", "application/json");
     http.setUserAgent("ESP32WeatherClient/1.0");
@@ -27,6 +49,10 @@ float getTemperature() {
 
         JsonDocument doc;
         deserializeJson(doc, payload);
+
+        if(httpCode != 200){
+            Serial.println(payload);
+        }
 
         if (doc["properties"]["forecastHourly"].is<String>()) {
             String forecastUrl = doc["properties"]["forecastHourly"].as<String>();
@@ -45,6 +71,10 @@ float getTemperature() {
 
                 if (forecastDoc["properties"]["periods"][0]["temperature"].is<float>()) {
                     temperature = forecastDoc["properties"]["periods"][0]["temperature"].as<float>();
+                    // weather.gov hourly forecast is in Fahrenheit. Convert to Celsius if needed.
+                    if (useCelsius) {
+                        temperature = (temperature - 32.0) * 5.0 / 9.0;
+                    }
                 }
             } else {
                 Serial.printf("Failed to fetch forecast data, error: %s\n", http.errorToString(forecastCode).c_str());

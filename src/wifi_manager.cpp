@@ -1,11 +1,15 @@
 #include "wifi_manager.h"
 #include "config_manager.h"
 #include "display_manager.h"
+#include "time_manager.h"
 #include <WiFi.h>
 #include <DNSServer.h>
 #include <WebServer.h>
 #include <esp_wifi.h>
 #include <HTTPClient.h>
+
+// External variable from main.cpp to force temperature refresh
+extern float temp;
 
 DNSServer dnsServer;
 WebServer server(80);
@@ -50,6 +54,13 @@ void handleKeepalive() {
 }
 
 void handleRoot() {
+    // If already connected to WiFi and not in captive portal mode, redirect to settings page
+    if (isConnected() && !captivePortalActive) {
+        server.sendHeader("Location", "/settings", true);
+        server.send(302, "text/plain", "");
+        return;
+    }
+
     String html = R"rawliteral(
     <!DOCTYPE html><html>
     <head>
@@ -87,6 +98,14 @@ void handleRoot() {
         <label>Longitude:</label>
         <input type="text" name="longitude">
         <br>
+        <label>Time Format:</label>
+        <input type="radio" name="timeFormat" value="12" checked> 12-Hour
+        <input type="radio" name="timeFormat" value="24"> 24-Hour
+        <br><br>
+        <label>Temperature Unit:</label>
+        <input type="radio" name="tempUnit" value="F" checked> Fahrenheit
+        <input type="radio" name="tempUnit" value="C"> Celsius
+        <br><br>
         <input type="submit" value="Save">
       </form>
       <script>
@@ -97,6 +116,80 @@ void handleRoot() {
             .catch(error => console.log('Keepalive error'));
         }, 5000);
       </script>
+    </body></html>
+    )rawliteral";
+    
+    server.send(200, "text/html", html);
+}
+
+void handleSettings() {
+    String html = R"rawliteral(
+    <!DOCTYPE html><html>
+    <head>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <style>
+        body { font-family: Arial; padding: 20px; }
+        input { margin-bottom: 10px; width: 100%; padding: 8px; }
+        input[type=submit] { background-color: #4CAF50; color: white; cursor: pointer; }
+      </style>
+    </head>
+    <body>
+      <h2>Update Location Settings</h2>
+      <form action="/update_settings" method="post">
+        <label>Latitude:</label>
+        <input type="text" name="latitude" value=")rawliteral" + String(latitude) + R"rawliteral(">
+        <br>
+        <label>Longitude:</label>
+        <input type="text" name="longitude" value=")rawliteral" + String(longitude) + R"rawliteral(">
+        <br>
+        <label>Time Format:</label>
+        <input type="radio" name="timeFormat" value="12" )rawliteral" + (!use24HourFormat ? "checked" : "") + R"rawliteral(> 12-Hour
+        <input type="radio" name="timeFormat" value="24" )rawliteral" + (use24HourFormat ? "checked" : "") + R"rawliteral(> 24-Hour
+        <br><br>
+        <label>Temperature Unit:</label>
+        <input type="radio" name="tempUnit" value="F" )rawliteral" + (!useCelsius ? "checked" : "") + R"rawliteral(> Fahrenheit
+        <input type="radio" name="tempUnit" value="C" )rawliteral" + (useCelsius ? "checked" : "") + R"rawliteral(> Celsius
+        <br><br>
+        <input type="submit" value="Update">
+      </form>
+    </body></html>
+    )rawliteral";
+    
+    server.send(200, "text/html", html);
+}
+
+void handleUpdateSettings() {
+    latitude = server.arg("latitude").toFloat();
+    longitude = server.arg("longitude").toFloat();
+    use24HourFormat = (server.arg("timeFormat") == "24");
+    useCelsius = (server.arg("tempUnit") == "C");
+    saveConfig();
+    
+    // Force immediate refresh of timezone and temperature
+    Serial.println("Refreshing timezone and temperature with new coordinates");
+    fetchTimezoneOffset();
+    initializeTime();
+    temp = -999; // This will force a temperature refresh in the next loop cycle
+    
+    String html = R"rawliteral(
+    <!DOCTYPE html><html>
+    <head>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <style>
+        body { font-family: Arial; padding: 20px; text-align: center; }
+        .success { color: green; }
+        .info { color: #666; margin-top: 10px; }
+        button { padding: 10px; margin-top: 20px; cursor: pointer; }
+      </style>
+    </head>
+    <body>
+      <h2 class="success">Settings Updated!</h2>
+      <p>New latitude: )rawliteral" + String(latitude) + R"rawliteral(</p>
+      <p>New longitude: )rawliteral" + String(longitude) + R"rawliteral(</p>
+      <p>Time Format: )rawliteral" + (use24HourFormat ? "24-Hour" : "12-Hour") + R"rawliteral(</p>
+      <p>Temperature Unit: )rawliteral" + (useCelsius ? "Celsius" : "Fahrenheit") + R"rawliteral(</p>
+      <p class="info">Time and temperature data refreshed with new location</p>
+      <button onclick="window.location.href='/settings'">Back to Settings</button>
     </body></html>
     )rawliteral";
     
@@ -117,6 +210,8 @@ void handleSave() {
     password = server.arg("password");
     latitude = server.arg("latitude").toFloat();
     longitude = server.arg("longitude").toFloat();
+    use24HourFormat = (server.arg("timeFormat") == "24");
+    useCelsius = (server.arg("tempUnit") == "C");
     utcOffset = 0;
 
     saveConfig();
@@ -131,7 +226,15 @@ void stopCaptivePortal() {
         dnsServer.stop();
         WiFi.softAPdisconnect(true);
         captivePortalActive = false;
-        Serial.println("Captive portal disabled");
+        
+        // Set up routes for the settings page that will remain accessible
+        server.on("/settings", handleSettings);
+        server.on("/update_settings", HTTP_POST, handleUpdateSettings);
+        
+        // Restart the server to apply the new routes
+        server.begin();
+        
+        Serial.println("Captive portal disabled, settings page available at http://" + WiFi.localIP().toString() + "/settings");
     }
 }
 
@@ -160,12 +263,38 @@ void handleClient(){
 
 void startHomePage() {
     server.on("/", handleRoot);
+    server.on("/settings", handleSettings);
+    server.on("/update_settings", HTTP_POST, handleUpdateSettings);
+    
+    // Make sure the server is started
+    server.begin();
+    Serial.println("Web server started at http://" + WiFi.localIP().toString());
 }
 
 void startCaptivePortal() {
     Serial.println("Starting Captive Portal");
-    WiFi.softAPConfig(IPAddress(192, 168, 4, 1), IPAddress(192, 168, 4, 1), IPAddress(255, 255, 255, 0));
-    WiFi.softAP("EndUrE", NULL, 6);
+    
+    // Ensure WiFi is in the correct mode
+    WiFi.mode(WIFI_AP);
+    delay(100);
+    
+    // Configure the access point
+    bool apConfigSuccess = WiFi.softAPConfig(IPAddress(192, 168, 4, 1), IPAddress(192, 168, 4, 1), IPAddress(255, 255, 255, 0));
+    Serial.print("AP Config success: ");
+    Serial.println(apConfigSuccess ? "Yes" : "No");
+    
+    // Start the access point
+    bool apStartSuccess = WiFi.softAP("EndUrE", NULL, 6);
+    Serial.print("AP Start success: ");
+    Serial.println(apStartSuccess ? "Yes" : "No");
+    
+    // Get and print the AP IP address
+    IPAddress apIP = WiFi.softAPIP();
+    Serial.print("AP IP address: ");
+    Serial.println(apIP.toString());
+    
+    // Store the IP address
+    ipAddress = apIP.toString();
     
     // Scan for networks
     scanNetworks();
@@ -194,9 +323,9 @@ void startCaptivePortal() {
     // Redirect all other requests to the portal
     server.onNotFound(handleRoot);
     
+    // Start the web server
     server.begin();
-
-    ipAddress = "192.168.4.1";
+    Serial.println("Web server started");
     
     Serial.println("Enhanced captive portal started at " + ipAddress);
     Serial.println("Connect to WiFi network 'EndUrE' to configure");

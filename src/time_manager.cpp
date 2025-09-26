@@ -59,19 +59,23 @@ void displayCurrentTime() {
     if (hour < 0) hour += 24;
     if (hour >= 24) hour -= 24;
 
-    bool isPM = false;
-    if (hour >= 12) {
-        isPM = true;
-        if (hour > 12) hour -= 12;
-    } else if (hour == 0) {
-        hour = 12;
-    }
+    currentHour = hour; // Store the 24-hour format for logic
 
-    currentHour = hour;
+    int displayHour = hour;
+    bool isPM = false; // Not used in 24h mode
+
+    if (!use24HourFormat) {
+        if (displayHour >= 12) {
+            isPM = true;
+            if (displayHour > 12) displayHour -= 12;
+        } else if (displayHour == 0) {
+            displayHour = 12;
+        }
+    }
 
     int minute = timeInfo.tm_min;
 
-    displayTime(hour, minute, isPM);
+    displayTime(displayHour, minute, isPM);
 }
 
 void initializeTime() {

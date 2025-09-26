@@ -10,5 +10,7 @@ void startDisplay();
 void showMarquee(String displayText);
 void displayTemperature(float temp);
 void displayTime(int hour, int minute, bool isPM);
+uint8_t encodeChar(char c);
+void displayText(int position, String text);
 
 #endif

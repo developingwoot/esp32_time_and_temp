@@ -8,7 +8,7 @@
 
 int lastHour = 0;
 float temp;
-
+    
 void setup() {
     Serial.begin(115200);
 
@@ -27,11 +27,27 @@ void setup() {
     connectToWiFi();
 
     if (!isWiFiConfigured() || !isConnected()) {
+        Serial.println("WiFi not configured or not connected, starting captive portal");
         startCaptivePortal(); // Start web portal to collect Wi-Fi, Lat, Long
         saveConfig();         // Save after user submits the form
-        showMarquee("AP SSID: ENDURE");
-        showMarquee(GetWiFiIPAddress());
+        
+        // Display captive portal information with delays between messages
+        Serial.println("Displaying captive portal information on TM1637");
+        showMarquee("AP SSID ENDURE");
+        delay(1000); // Wait a second between messages
+        
+        String ipAddr = GetWiFiIPAddress();
+        Serial.print("IP Address to display: ");
+        Serial.println(ipAddr);
+        showMarquee(ipAddr);
+        
+        // Display the information again to ensure it's seen
+        delay(2000);
+        showMarquee("CONNECT TO ENDURE");
+        delay(1000);
+        showMarquee("IP " + ipAddr);
     } else {
+        Serial.println("WiFi connected, displaying IP address");
         showMarquee(GetWiFiIPAddress());
         startHomePage();
         fetchTimezoneOffset();  // Get timezone from Lat/Long and store

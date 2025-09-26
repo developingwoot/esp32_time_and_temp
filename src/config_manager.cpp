@@ -15,6 +15,8 @@ String identityPassword;
 float latitude = 0.0;
 float longitude = 0.0;
 int utcOffset = 0;
+bool use24HourFormat = false; // false for 12-hour, true for 24-hour
+bool useCelsius = false;      // false for Fahrenheit, true for Celsius
 
 void initConfig() {
     nvs_handle_t nvs_handle;
@@ -37,6 +39,8 @@ void initConfig() {
         nvs_set_str(nvs_handle, "latitude", "");
         nvs_set_str(nvs_handle, "longitude", "");
         nvs_set_i32(nvs_handle, "utcOffset", 0);
+        nvs_set_i8(nvs_handle, "use24Hour", 0);
+        nvs_set_i8(nvs_handle, "useCelsius", 0);
 
         // Save the config version
         nvs_set_str(nvs_handle, "configVersion", "1.0");
@@ -62,6 +66,8 @@ void loadConfig() {
     latitude = preferences.getString("latitude").toFloat();
     longitude = preferences.getString("longitude").toFloat();
     utcOffset = preferences.getInt("utcOffset", 0);
+    use24HourFormat = preferences.getBool("use24Hour", false);
+    useCelsius = preferences.getBool("useCelsius", false);
     preferences.end();
 }
 
@@ -91,6 +97,8 @@ void saveConfig() {
 
     preferences.putString("longitude", lon);
     preferences.putInt("utcOffset", utcOffset);
+    preferences.putBool("use24Hour", use24HourFormat);
+    preferences.putBool("useCelsius", useCelsius);
     preferences.end();
 }
 
