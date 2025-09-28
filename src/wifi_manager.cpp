@@ -265,6 +265,13 @@ void startHomePage() {
     server.on("/", handleRoot);
     server.on("/settings", handleSettings);
     server.on("/update_settings", HTTP_POST, handleUpdateSettings);
+
+    // Add a handler for any other request, which will redirect to the settings page.
+    // This prevents crashes from unhandled requests like /favicon.ico
+    server.onNotFound([]() {
+        server.sendHeader("Location", "/settings", true);
+        server.send(302, "text/plain", "");
+    });
     
     // Make sure the server is started
     server.begin();
@@ -338,15 +345,13 @@ void connectToWiFi() {
 
     if (ssid.length() > 0) {
         WiFi.begin(ssid.c_str(), password.c_str());
-        Serial.print("Connecting to WiFi");
-        int attempts = 0;
+        Serial.printf("Connecting to WiFi SSID: %s", ssid.c_str());
         unsigned long start = millis();
 
-        while (WiFi.status() != WL_CONNECTED && attempts < 20 && millis() - start < 30000) {
-            delay(1000);
+        // Wait for up to 30 seconds for a connection
+        while (WiFi.status() != WL_CONNECTED && millis() - start < 30000) {
+            delay(500);
             Serial.print(".");
-            attempts++;
-            start = millis();
         }
 
         if (WiFi.status() == WL_CONNECTED) {
@@ -354,7 +359,7 @@ void connectToWiFi() {
             Serial.print("IP Address: ");
             Serial.println(WiFi.localIP());
         } else{
-            Serial.println("Failed to connect");
+            Serial.printf("\nFailed to connect to SSID: %s\n", ssid.c_str());
         }
     } 
     ipAddress = WiFi.localIP().toString();

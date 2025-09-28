@@ -72,12 +72,25 @@ void loadConfig() {
 }
 
 void saveConfig() {
+    Serial.println("--- Saving Configuration ---");
     preferences.begin("config", false);
+
+    Serial.printf("  SSID: %s\n", ssid.c_str());
     preferences.putString("ssid", ssid);
+
+    Serial.println("  Password: ********");
     preferences.putString("password", password);
+
+    Serial.printf("  EAP Method: %s\n", eapMethod.c_str());
     preferences.putString("eapMethod", eapMethod);
+
+    Serial.printf("  Phase 2 Method: %s\n", phase2Method.c_str());
     preferences.putString("phase2Method", phase2Method);
+
+    Serial.printf("  Identity: %s\n", identity.c_str());
     preferences.putString("identity", identity);
+
+    Serial.println("  Identity Password: ********");
     preferences.putString("idPassword", identityPassword);
 
     String lat = String(latitude);
@@ -86,7 +99,7 @@ void saveConfig() {
         lat.remove(lat.length() - 1);
     }
 
-
+    Serial.printf("  Latitude: %s\n", lat.c_str());
     preferences.putString("latitude", lat);
 
     String lon = String(longitude);
@@ -95,11 +108,19 @@ void saveConfig() {
         lon.remove(lon.length() - 1);
     }
 
+    Serial.printf("  Longitude: %s\n", lon.c_str());
     preferences.putString("longitude", lon);
+
+    Serial.printf("  UTC Offset: %d\n", utcOffset);
     preferences.putInt("utcOffset", utcOffset);
+
+    Serial.printf("  Use 24-Hour Format: %s\n", use24HourFormat ? "true" : "false");
     preferences.putBool("use24Hour", use24HourFormat);
+
+    Serial.printf("  Use Celsius: %s\n", useCelsius ? "true" : "false");
     preferences.putBool("useCelsius", useCelsius);
     preferences.end();
+    Serial.println("--- Configuration Saved ---");
 }
 
 bool isWiFiConfigured() {
