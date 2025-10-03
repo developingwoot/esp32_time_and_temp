@@ -41,11 +41,6 @@ void setup() {
         Serial.println(ipAddr);
         showMarquee(ipAddr);
         
-        // Display the information again to ensure it's seen
-        delay(2000);
-        showMarquee("CONNECT TO ENDURE");
-        delay(1000);
-        showMarquee("IP " + ipAddr);
     } else {
         Serial.println("WiFi connected, displaying IP address");
         showMarquee(GetWiFiIPAddress());

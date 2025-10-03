@@ -28,6 +28,15 @@ void initializeWiFi() {
 
 void scanNetworks() {
     Serial.println("Scanning for WiFi networks...");
+    size_t freeHeap = ESP.getFreeHeap();
+    Serial.print("scanNetworks: freeHeap=");
+    Serial.println(freeHeap);
+
+    if (freeHeap < 20000) {
+        Serial.println("Not enough heap to perform WiFi scan, skipping");
+        networkCount = 0;
+        return;
+    }
     networkCount = WiFi.scanNetworks();
     Serial.print("Found ");
     Serial.print(networkCount);
@@ -60,6 +69,18 @@ void handleRoot() {
         server.send(302, "text/plain", "");
         return;
     }
+    // Check free heap and avoid building a large HTML page on low memory
+    size_t freeHeap = ESP.getFreeHeap();
+    Serial.print("handleRoot: freeHeap=");
+    Serial.println(freeHeap);
+
+    if (freeHeap < 12000) {
+        // Very low memory — send a tiny page to avoid fragmentation/OOM
+        Serial.println("Low memory while serving portal, sending minimal page");
+        String minimal = "<html><body><h3>Device low on memory. Please reconnect later.</h3></body></html>";
+        server.send(200, "text/html", minimal);
+        return;
+    }
 
     String html = R"rawliteral(
     <!DOCTYPE html><html>
@@ -78,8 +99,12 @@ void handleRoot() {
         <select name="ssid" id="ssid">
     )rawliteral";
 
-    // Add the network options
-    for (int i = 0; i < networkCount; i++) {
+    // Pre-reserve capacity to reduce heap fragmentation when concatenating
+    html.reserve(4096);
+
+    // Add the network options (limit to array bounds)
+    int avail = min(networkCount, 20);
+    for (int i = 0; i < avail; i++) {
         html += "<option value=\"" + networks[i] + "\">" + networks[i] + "</option>";
     }
 
@@ -110,11 +135,11 @@ void handleRoot() {
       </form>
       <script>
         // Send periodic requests to keep the connection alive
-        setInterval(function() {
-          fetch('/keepalive')
-            .then(response => console.log('Keepalive sent'))
-            .catch(error => console.log('Keepalive error'));
-        }, 5000);
+                setInterval(function() {
+                    fetch('/keepalive')
+                        .then(response => console.log('Keepalive sent'))
+                        .catch(error => console.log('Keepalive error'));
+                }, 15000);
       </script>
     </body></html>
     )rawliteral";
