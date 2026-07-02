@@ -7,7 +7,6 @@
 
 extern int currentHour;
 
-void fetchTimezoneOffset();
 void displayCurrentTime();
 void initializeTime();
 
