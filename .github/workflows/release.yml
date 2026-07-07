@@ -1,0 +1,62 @@
+name: Release firmware
+
+# Push a semver tag to cut a release, e.g.:
+#   git tag v1.0.1 && git push origin v1.0.1
+# The tag is the single source of truth: its value is injected into the build
+# (FIRMWARE_VERSION) and written into version.json, guaranteeing the two match.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write   # needed to create the GitHub Release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive version from tag
+        id: ver
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: pipx install platformio
+
+      - name: Build firmware
+        env:
+          FIRMWARE_VERSION: ${{ steps.ver.outputs.version }}
+        run: pio run
+
+      - name: Generate version.json
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          cat > version.json <<EOF
+          {
+            "version": "${VERSION}",
+            "url": "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/firmware.bin"
+          }
+          EOF
+          cat version.json
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            .pio/build/esp32-c3-devkitm-1/firmware.bin
+            version.json

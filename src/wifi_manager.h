@@ -10,6 +10,7 @@ void startCaptivePortal();
 void stopCaptivePortal();
 void startHomePage();
 void connectToWiFi();
+void reconnectWiFi();
 bool isConnected();
 bool checkInternetConnection();
 String GetWiFiIPAddress();

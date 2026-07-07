@@ -14,9 +14,22 @@ String identity;
 String identityPassword;
 float latitude = 0.0;
 float longitude = 0.0;
-int utcOffset = 0;
+String posixTz = "UTC0";      // POSIX TZ string; "UTC0" = no offset, no DST
+String timezoneName = "UTC";  // IANA name, informational only
 bool use24HourFormat = false; // false for 12-hour, true for 24-hour
 bool useCelsius = false;      // false for Fahrenheit, true for Celsius
+
+String formatCoord(float value) {
+    // 4 decimals max: MET Norway returns 403 for 5+ decimal coordinates.
+    String s = String(value, 4);
+    while (s.endsWith("0")) {
+        s.remove(s.length() - 1);
+    }
+    if (s.endsWith(".")) {
+        s.remove(s.length() - 1);
+    }
+    return s;
+}
 
 void initConfig() {
     nvs_handle_t nvs_handle;
@@ -38,12 +51,13 @@ void initConfig() {
         nvs_set_str(nvs_handle, "idPassword", "");
         nvs_set_str(nvs_handle, "latitude", "");
         nvs_set_str(nvs_handle, "longitude", "");
-        nvs_set_i32(nvs_handle, "utcOffset", 0);
+        nvs_set_str(nvs_handle, "posixTz", "UTC0");
+        nvs_set_str(nvs_handle, "tzName", "UTC");
         nvs_set_i8(nvs_handle, "use24Hour", 0);
         nvs_set_i8(nvs_handle, "useCelsius", 0);
 
         // Save the config version
-        nvs_set_str(nvs_handle, "configVersion", "1.0");
+        nvs_set_str(nvs_handle, "configVersion", "2.0");
 
         nvs_commit(nvs_handle);
         Serial.println("Defaults written.");
@@ -65,7 +79,8 @@ void loadConfig() {
     identityPassword = preferences.getString("idPassword", "");
     latitude = preferences.getString("latitude").toFloat();
     longitude = preferences.getString("longitude").toFloat();
-    utcOffset = preferences.getInt("utcOffset", 0);
+    posixTz = preferences.getString("posixTz", "UTC0");
+    timezoneName = preferences.getString("tzName", "UTC");
     use24HourFormat = preferences.getBool("use24Hour", false);
     useCelsius = preferences.getBool("useCelsius", false);
     preferences.end();
@@ -93,26 +108,17 @@ void saveConfig() {
     Serial.println("  Identity Password: ********");
     preferences.putString("idPassword", identityPassword);
 
-    String lat = String(latitude);
-
-    while (lat.endsWith("0")) {
-        lat.remove(lat.length() - 1);
-    }
-
+    String lat = formatCoord(latitude);
     Serial.printf("  Latitude: %s\n", lat.c_str());
     preferences.putString("latitude", lat);
 
-    String lon = String(longitude);
-
-    while (lon.endsWith("0")) {
-        lon.remove(lon.length() - 1);
-    }
-
+    String lon = formatCoord(longitude);
     Serial.printf("  Longitude: %s\n", lon.c_str());
     preferences.putString("longitude", lon);
 
-    Serial.printf("  UTC Offset: %d\n", utcOffset);
-    preferences.putInt("utcOffset", utcOffset);
+    Serial.printf("  Timezone: %s (%s)\n", timezoneName.c_str(), posixTz.c_str());
+    preferences.putString("posixTz", posixTz);
+    preferences.putString("tzName", timezoneName);
 
     Serial.printf("  Use 24-Hour Format: %s\n", use24HourFormat ? "true" : "false");
     preferences.putBool("use24Hour", use24HourFormat);

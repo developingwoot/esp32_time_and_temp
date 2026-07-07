@@ -76,39 +76,6 @@ void startDisplay() {
     Serial.println("Display initialized");
 }
 
-// void showMarquee(String displayText, int durationMs) {
-//     // Convert to "scroll-friendly" format (no dots, just digits, space to indicate sections)
-//     displayText.replace(".", " ");  // Replace dots with spaces for scrolling
-//     displayText = "   " + displayText + "   ";  // Padding for clean entry/exit
-
-//     int length = displayText.length();
-//     unsigned long endTime = millis() + durationMs;
-
-//     while (millis() < endTime) {
-//         for (int i = 0; i < length - 3; i++) {
-//             uint8_t segments[4];
-            
-//             for (int j = 0; j < 4; j++) {
-//                 char c = displayText[i + j];
-//                 if (c >= '0' && c <= '9') {
-//                     segments[j] = display.encodeDigit(c - '0');
-//                 } else if (c == ' ') {
-//                     segments[j] = 0x00;  // Blank
-//                 }
-//             }
-            
-//             display.setSegments(segments);
-//             delay(1000);  // Scroll speed - adjust to taste
-            
-//             if (millis() >= endTime) {
-//                 return;
-//             }
-//         }
-//     }
-
-//     display.clear();
-// }
-
 void displayText(int position, String text) {
     
     // Clear display
@@ -240,9 +207,9 @@ void displayTemperature(float temp) {
 }
 
 void displayTime(int hour, int minute, bool isPM) {
-    if (hour > 12) hour -= 12;
-    if (hour == 0) hour = 12;
-
+    // The caller (time_manager) already converts to 12- or 24-hour form based on
+    // use24HourFormat, so display the hour as given. Forcing a 12-hour conversion
+    // here would break 24-hour mode (e.g. 14:00 would show as 2:00).
     uint8_t colon = 0b01000000;  // Segment for colon in TM1637
     display.showNumberDecEx(hour * 100 + minute, colon, true);
 }
