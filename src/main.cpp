@@ -103,7 +103,7 @@ void loop() {
             Serial.println("Temperature unavailable for hour " + String(currentHour));
         }
     } else {
-        displayYear(1968);
+        displayYear(1969);
         // Backstop to WiFi.setAutoReconnect: nudge a reconnect periodically so a card
         // that drops offline recovers on its own instead of waiting for a reboot.
         static unsigned long lastReconnect = 0;
