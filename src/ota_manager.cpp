@@ -41,6 +41,8 @@ bool checkForUpdate() {
 
     HTTPClient http;
     http.setTimeout(15000);
+    // GitHub serves release assets via a 302 redirect to its CDN; follow it (GET/HEAD only).
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
     if (!http.begin(client, versionUrl)) {
         Serial.println("OTA: failed to begin version request.");
         return false;
@@ -49,7 +51,11 @@ bool checkForUpdate() {
 
     int code = http.GET();
     if (code != 200) {
-        Serial.printf("OTA: version check HTTP %d\n", code);
+        // 404 is the normal "no release published yet" state, not an error.
+        if (code == 404)
+            Serial.println("OTA: no published version.json yet (skipping).");
+        else
+            Serial.printf("OTA: version check HTTP %d\n", code);
         http.end();
         return false;
     }
@@ -79,6 +85,8 @@ bool checkForUpdate() {
     updateClient.setInsecure();
     httpUpdate.rebootOnUpdate(true);
     httpUpdate.setLedPin(-1);
+    // The firmware.bin asset is served via the same GitHub 302 redirect; follow it.
+    httpUpdate.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
 
     t_httpUpdate_return ret = httpUpdate.update(updateClient, binUrl);
     if (ret == HTTP_UPDATE_FAILED) {

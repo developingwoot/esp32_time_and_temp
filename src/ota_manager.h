@@ -11,8 +11,12 @@
 
 #include <Arduino.h>
 
-// Compiled-in version of this build. Bump on every release.
-#define FIRMWARE_VERSION "1.0.0"
+// Version of this build. Injected at compile time from the git tag by
+// scripts/inject_version.py (see platformio.ini), so the tag is the single source of
+// truth. This fallback only applies if that injection did not run.
+#ifndef FIRMWARE_VERSION
+#define FIRMWARE_VERSION "0.0.0-dev"
+#endif
 
 // Host serving version.json and firmware.bin. The GitHub "latest release" download
 // path serves the assets attached to the most recent release. EDIT to your repo.
